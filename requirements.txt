@@ -1,0 +1,6 @@
+# Only what the current step needs. Packages are added here when a later step needs them.
+pandas>=2.2.3
+numpy>=2.0
+yfinance>=0.2.54
+matplotlib>=3.9
+pytest>=8
