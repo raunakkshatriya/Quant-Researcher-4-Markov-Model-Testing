@@ -8,6 +8,7 @@ Research and paper-trading methodology only. Not investment advice.
 ## Status
 | Step | What | State |
 |------|------|-------|
+| 0 | Monte Carlo lab: test the regime method on synthetic data with known truth | built |
 | 1 | Spread z-score yardstick + calibration check | built (run it, then we judge) |
 | 2 | Pairs baseline with NO Markov layer, net of costs | next |
 | 3 | False-discovery control (FDR + deflated Sharpe) | |
@@ -15,7 +16,7 @@ Research and paper-trading methodology only. Not investment advice.
 | 5 | Event classifier (price events, SEC 8-K) | |
 | 6 | Market-regime overlay (SPY HMM) | |
 
-Plan and hypotheses: `docs/PROCESS.md`.
+Plan and hypotheses: `docs/PROCESS.md`. Free data sources, their limits and the call budget: `docs/DATA_SOURCES.md`.
 
 ## Setup on Windows (PowerShell), Python 3.13
 ```powershell
@@ -28,6 +29,13 @@ python -m pytest -q
 ```
 If `Activate.ps1` is blocked: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, then activate again.
 Next time, just `git pull` and activate the venv.
+
+## Run step 0 (Monte Carlo lab, no internet needed)
+```powershell
+python step0_monte_carlo.py                    # 'easy' scenario, about 1 minute
+python step0_monte_carlo.py --scenario hard
+python step0_monte_carlo.py --scenario three   # Bull / Sideways / Bear
+```
 
 ## Run step 1
 ```powershell

@@ -12,6 +12,32 @@ yardstick for "how far is this pair from its own normal" (step 1), prove a plain
 - H-MP4 (market regime): pair convergence fails more often in the high-volatility market regime, so scaling the whole book by regime cuts drawdown.
 Each is judged by the lead researcher and the user at a checkpoint, never by the code alone.
 
+## How a Markov regime model forecasts (the two parts)
+1. The CHAIN says how likely each regime is tomorrow: P(S_{t+1}=j | S_t=i) = A[i][j]. Starting from today's belief p_t (a probability for each regime) the belief for tomorrow is p_t @ A, and for h days ahead p_t @ A^h.
+2. The EMISSION says what returns look like inside each regime: return ~ Normal(mu_k, sigma_k^2) (later: fat-tailed). This is where the AMOUNT of the move comes from.
+Together the forecast is a DISTRIBUTION, a weighted mix of the per-regime normals: expected return = sum_k p_k mu_k, and the spread of that mix is the expected size of the move. A price forecast is exp(cumulative log return) applied to that distribution, so we always forecast returns, never price levels.
+The regimes are hidden: the model infers them. The label 'Bull/Bear/Sideways' is OUR name for what the data separates, and the data mostly separates by volatility, much less by mean return.
+
+## Step 0 (built): Monte Carlo lab, before any market data
+Code: `synthetic/generators.py` (a regime-switching simulator with known truth, plus three no-regime worlds: iid normal, iid fat-tailed, GARCH volatility clustering), `synthetic/hmm.py` (a Gaussian HMM in plain numpy, fitted by EM, batch-capable, forward-only filtering), `synthetic/experiments.py` (five experiments), `step0_monte_carlo.py` (runner), `tests/test_synthetic.py`.
+Scenarios: `easy` (vol 0.8% vs 2.2%), `hard` (1.0% vs 1.4%, the realistic one), `three` (Bull/Sideways/Bear).
+Results from the first run (20 simulated worlds each, 2026-11-30):
+| Question | easy | hard | three |
+|---|---|---|---|
+| Data needed for stable estimates (sigma error) | 2% at 2,000 days | 3% at 2,000 days; state accuracy only 80% | 8% at 2,000 days; state accuracy only 58-61% |
+| Regimes 'found' in iid normal noise | 0% | 0% | 0% |
+| Regimes 'found' in fat-tailed iid noise | 100% | 100% | 100% |
+| Regimes 'found' in GARCH volatility clustering | 100% | 100% | 100% |
+| Detection lag (median days), false-alarm rate | 1 day, 5% | 6 days, 12% | 1 day, 2% (but 23% of wild spells missed) |
+| Correlation: size forecast / direction forecast | 0.41 / 0.03 | 0.12 / 0.01 | 0.30 / 0.03 |
+What these mean:
+- A detected regime is NOT evidence that regimes exist: fat tails or smooth volatility clustering alone make the method report 2 states. So on real data 'BIC picks 2 states' proves nothing; the evidence has to be out-of-sample usefulness against simple baselines (rolling volatility, VIX).
+- Volatility (size) is forecastable; direction is not. In every scenario the correlation of forecast mean with the realised return is about zero while the volatility forecast has real skill. The model's value is risk, not direction.
+- Bull and Sideways with similar volatility cannot be told apart even in a world where they exist; the 3-state 'Bull/Bear/Sideways' picture is mostly a 2-state volatility picture.
+- With a low contrast between regimes (`hard`) the model is over-confident at the top end even though it is the correct model (predicts 94%, happens 88%), and detection takes about a week.
+- Calibration shown here is the BEST case, since the model is correct by construction.
+Open limits of step 0: one asset, Gaussian emissions, no jumps, no cross-asset dependence, no options or futures. Next lab modules: fat-tailed emissions, a regime-switching mean-reverting SPREAD (the mispricing model for H-MP2), and a multi-asset market-to-sector-to-stock hierarchy.
+
 ## Step 1 (built): the z-score yardstick
 What exists (see `spreads/spread.py`):
 - `fit_spread(log_a, log_b)` -> dict(beta, mu, sigma, half_life) from a formation window.
